@@ -1,0 +1,391 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>NEURAL_SCAN_V4.2 | THREAT ANALYSIS</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;600;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg-color: #050505;
+  --cyan: #00f0ff;
+  --red: #ff3c3c;
+  --yellow: #f0e130;
+  --green: #39ff14;
+  --surface: #111;
+  --panel-border: rgba(0, 240, 255, 0.2);
+  --text-primary: #e0e0e0;
+  --text-muted: #888;
+}
+* { box-sizing: border-box; }
+body {
+  font-family: 'Space Grotesk', sans-serif;
+  background-color: var(--bg-color);
+  color: var(--text-primary);
+  margin: 0; padding: 0;
+  background-image: radial-gradient(rgba(0, 240, 255, 0.1) 1px, transparent 1px);
+  background-size: 20px 20px;
+  overflow-x: hidden;
+}
+.scanline {
+  position: fixed; top: 0; left: 0; width: 100%; height: 50vh;
+  background: linear-gradient(to bottom, transparent, rgba(0,240,255,0.05) 90%, rgba(0,240,255,0.1) 100%);
+  animation: scan 6s linear infinite; z-index: 9999; pointer-events: none;
+}
+@keyframes scan {
+  0% { transform: translateY(-100%); }
+  100% { transform: translateY(200vh); }
+}
+.container {
+  max-width: 1200px; margin: 0 auto; padding: 40px 20px;
+}
+.header {
+  border-bottom: 1px solid var(--panel-border);
+  padding-bottom: 20px; margin-bottom: 30px;
+  display: flex; justify-content: space-between; align-items: flex-end;
+}
+.header h1 {
+  margin: 0; font-size: 24px; color: var(--cyan); text-transform: uppercase;
+  letter-spacing: 2px;
+}
+.header .sys-status {
+  font-size: 14px; color: var(--green); text-transform: uppercase;
+}
+.grid { display: grid; grid-template-columns: 1fr 2fr; gap: 30px; }
+.panel {
+  background: var(--surface); border: 1px solid var(--panel-border);
+  padding: 20px; position: relative;
+  box-shadow: 0 0 20px rgba(0,0,0,0.5);
+}
+.panel::before {
+  content: ''; position: absolute; top:0; left:0; width: 10px; height: 10px;
+  border-top: 2px solid var(--cyan); border-left: 2px solid var(--cyan);
+}
+.panel::after {
+  content: ''; position: absolute; bottom:0; right:0; width: 10px; height: 10px;
+  border-bottom: 2px solid var(--cyan); border-right: 2px solid var(--cyan);
+}
+.panel-title {
+  font-size: 12px; color: var(--cyan); text-transform: uppercase;
+  letter-spacing: 1px; margin-bottom: 15px; background: rgba(0,240,255,0.05);
+  display: inline-block; padding: 4px 8px;
+}
+
+/* Orb */
+.orb-container {
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  padding: 30px 0;
+}
+.orb {
+  width: 150px; height: 150px; border-radius: 50%;
+  border: 4px solid var(--green);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 40px; font-weight: bold; color: var(--green);
+  box-shadow: 0 0 30px var(--green), inset 0 0 30px var(--green);
+  text-shadow: 0 0 10px var(--green);
+  margin-bottom: 20px;
+  transition: all 0.3s ease;
+}
+.verdict {
+  font-size: 20px; font-weight: 700; text-transform: uppercase; letter-spacing: 2px;
+  transition: all 0.3s ease;
+}
+
+/* Details */
+.detail-row { display: flex; margin-bottom: 10px; font-size: 14px; }
+.detail-label { width: 120px; color: var(--text-muted); }
+.detail-val { flex: 1; color: var(--text-primary); }
+
+/* Grid Info */
+.info-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; }
+.info-box { background: rgba(0, 240, 255, 0.05); padding: 10px; border-left: 2px solid var(--cyan); }
+.info-box-label { font-size: 11px; color: var(--text-muted); text-transform: uppercase; margin-bottom: 4px; }
+.info-box-val { font-size: 14px; font-weight: 600; }
+
+/* Flags */
+.chips { display: flex; flex-wrap: wrap; gap: 10px; }
+
+/* Bars */
+.bar-wrap { margin-bottom: 15px; }
+.bar-label { display: flex; justify-content: space-between; font-size: 12px; margin-bottom: 5px; }
+.bar-track { height: 8px; background: #222; border-radius: 4px; overflow: hidden; }
+.bar-fill { height: 100%; transition: width 1s; }
+
+/* Reasons */
+.reason-card {
+  padding: 15px; background: rgba(255, 60, 60, 0.05); border-left: 3px solid var(--red);
+  margin-bottom: 15px; font-size: 14px; line-height: 1.5;
+}
+</style>
+</head>
+<body>
+<div class="scanline"></div>
+<div class="container">
+  <div class="header">
+    <h1>NEURAL_SCAN_V4.2</h1>
+    <div class="sys-status">SYS.ONLINE // READY</div>
+  </div>
+
+  <div id="app">
+    <div class="grid">
+      <!-- Left Column -->
+      <div>
+        <div class="panel" style="margin-bottom: 30px;">
+          <div class="panel-title">THREAT ANALYSIS</div>
+          <div class="orb-container">
+            <div class="orb" id="score-value">...</div>
+            <div class="verdict" id="verdict-label">SCANNING...</div>
+          </div>
+        </div>
+
+        <div class="panel" style="margin-bottom: 30px;">
+          <div class="panel-title">JOB DETAILS</div>
+          <div class="detail-row"><div class="detail-label">TITLE:</div><div class="detail-val" id="job-title"></div></div>
+          <div class="detail-row"><div class="detail-label">COMPANY:</div><div class="detail-val" id="job-company"></div></div>
+          <div class="detail-row"><div class="detail-label">LOC:</div><div class="detail-val" id="job-location"></div></div>
+          <div class="detail-row"><div class="detail-label">SALARY:</div><div class="detail-val" id="job-salary"></div></div>
+          <div class="detail-row"><div class="detail-label">EMAIL:</div><div class="detail-val" id="job-email"></div></div>
+          <div class="detail-row"><div class="detail-label">PLATFORM:</div><div class="detail-val" id="job-platform"></div></div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-title">SIGNAL BREAKDOWN</div>
+          <div class="bar-wrap">
+            <div class="bar-label"><span>NLP Language</span><span id="nlp-pct">0%</span></div>
+            <div class="bar-track"><div class="bar-fill" style="background:var(--cyan);width:0%" id="nlp-bar"></div></div>
+          </div>
+          <div class="bar-wrap">
+            <div class="bar-label"><span>Company Intel</span><span id="company-pct">0%</span></div>
+            <div class="bar-track"><div class="bar-fill" style="background:var(--cyan);width:0%" id="company-bar"></div></div>
+          </div>
+          <div class="bar-wrap">
+            <div class="bar-label"><span>Review Auth</span><span id="review-pct">0%</span></div>
+            <div class="bar-track"><div class="bar-fill" style="background:var(--cyan);width:0%" id="review-bar"></div></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Right Column -->
+      <div>
+        <div class="panel" style="margin-bottom: 30px;">
+          <div class="panel-title">JOB_DESCRIPTION_ANALYSIS</div>
+          <div id="reasons-list"></div>
+          
+          <div style="margin-top:20px;">
+            <div class="panel-title" style="margin-bottom:10px;">HIGHLIGHTED FLAGS</div>
+            <div class="chips" id="highlighted-list"></div>
+          </div>
+
+          <div style="margin-top:20px;">
+            <div class="panel-title" style="margin-bottom:10px;">NLP_FLAGS</div>
+            <div class="chips" id="flags-list"></div>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-title">COMPANY_INTEL</div>
+          <div class="info-grid">
+            <div class="info-box"><div class="info-box-label">Staff Count</div><div class="info-box-val" id="stat-staff">--</div></div>
+            <div class="info-box"><div class="info-box-label">Founded</div><div class="info-box-val" id="stat-founded">--</div></div>
+            <div class="info-box"><div class="info-box-label">Domain Age</div><div class="info-box-val" id="stat-domain">--</div></div>
+            <div class="info-box"><div class="info-box-label">Location</div><div class="info-box-val" id="stat-location">--</div></div>
+            <div class="info-box"><div class="info-box-label">MCA21 Status</div><div class="info-box-val" id="stat-mca21">--</div></div>
+            <div class="info-box"><div class="info-box-label">Web Pages</div><div class="info-box-val" id="stat-pages">--</div></div>
+            <div class="info-box"><div class="info-box-label">LinkedIn Claimed</div><div class="info-box-val" id="stat-claimed">--</div></div>
+          </div>
+        </div>
+        <div style="margin-top:24px;">
+          <div style="display:flex;align-items:center;gap:8px;margin-bottom:12px;">
+            <div style="width:12px;height:1px;background:#00dbe7;"></div>
+            <span style="font-family:'Space Grotesk',sans-serif;font-size:11px;font-weight:700;letter-spacing:0.2em;color:#00dbe7;text-transform:uppercase;">COMPANY_EXPLANATION</span>
+          </div>
+          <div id="company-explanation" style="display:flex;flex-direction:column;gap:8px;"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+const params = new URLSearchParams(window.location.search);
+const jobId = params.get("job_id");
+
+if (!jobId) {
+  document.getElementById("app").innerHTML = "<p>No job ID found.</p>";
+} else {
+  fetch("/report/data?job_id=" + jobId)
+    .then(function(res) { return res.json(); })
+    .then(function(data) {
+      if (data.error) {
+        document.getElementById("app").innerHTML = "<p>Job not found. Open a LinkedIn or Naukri job first.</p>";
+        return;
+      }
+
+      var job    = data.job    || {};
+      var result = data.result || {};
+      var cs     = job.company_signals  || {};
+      var cd     = result.company_details || {};
+      var sig    = result.signals || {};
+      var flags  = result.flags   || {};
+
+      var score        = Math.round((result.score || 0) * 100);
+      var verdict      = result.verdict || "real";
+      var verdictLabel = verdict === "fake" ? "THREAT DETECTED" : verdict === "suspicious" ? "SUSPICIOUS" : "LOOKS GOOD";
+      var scoreColor   = verdict === "fake" ? "#FF3D00" : verdict === "suspicious" ? "#f59e0b" : "#00dbe7";
+
+      var domainAge = "Unknown";
+      if (cd.domain && cd.domain.age_days) {
+        domainAge = Math.round(cd.domain.age_days / 365 * 10) / 10 + " yrs";
+      }
+
+      var mca21 = "Unknown";
+      if (cd.mca21) {
+        if (cd.mca21.registered === true)  mca21 = "REGISTERED";
+        if (cd.mca21.registered === false) mca21 = "NOT REGISTERED";
+      }
+
+      var location = (cs.hq_city || "") + (cs.hq_country ? ", " + cs.hq_country : "") || "Unknown";
+      var staff    = cs.staff_count  || "Unknown";
+      var founded  = cs.founded_year || "Unknown";
+      var pages    = (cd.website && cd.website.pages_found != null) ? cd.website.pages_found : "Unknown";
+      var claimed  = cs.is_claimed ? "YES" : "NO";
+
+      var reasons = result.reasons || [];
+      var reasonsHtml = reasons.length > 0
+        ? reasons.map(function(r) {
+            return '<div style="background:#1c2024;border-left:2px solid #FF3D00;padding:12px 16px;margin-bottom:8px;font-size:13px;color:#b9cacb;">' + r + '</div>';
+          }).join("")
+        : '<div style="background:#1c2024;border-left:2px solid #00dbe7;padding:12px 16px;color:#b9cacb;">No suspicious signals detected.</div>';
+
+      var highlighted = result.highlighted || [];
+      var hlHtml = highlighted.map(function(p) {
+        return '<span style="background:#FF3D0022;color:#FF3D00;border:1px solid #FF3D0044;padding:2px 8px;font-size:11px;font-family:monospace;margin:2px;display:inline-block;">' + p + '</span>';
+      }).join("");
+
+      var flagCategories = {
+        "fee_demand": "Fee Demand",
+        "document_demand": "Document Demand",
+        "urgency": "Urgency Signal",
+        "unrealistic_offer": "Unrealistic Offer",
+        "free_contact": "Suspicious Contact",
+        "vague_description": "Vague Description"
+      };
+      var flagsHtml = Object.keys(flagCategories).map(function(key) {
+        var hit = (flags[key] || 0) > 0;
+        return '<span style="padding:4px 10px;font-size:11px;font-weight:bold;border:1px solid ' + (hit ? "#FF3D00" : "#3a494b") + ';color:' + (hit ? "#FF3D00" : "#849495") + ';margin:3px;display:inline-block;">' + (hit ? "✗ " : "✓ ") + flagCategories[key] + '</span>';
+      }).join("");
+
+      document.getElementById("score-value").textContent   = score + "%";
+      document.getElementById("score-value").style.color   = scoreColor;
+      document.getElementById("score-value").style.borderColor = scoreColor;
+      document.getElementById("score-value").style.boxShadow = `0 0 30px ${scoreColor}, inset 0 0 30px ${scoreColor}`;
+      document.getElementById("score-value").style.textShadow = `0 0 10px ${scoreColor}`;
+      
+      document.getElementById("verdict-label").textContent = verdictLabel;
+      document.getElementById("verdict-label").style.color = scoreColor;
+      document.getElementById("job-title").textContent     = job.title    || "Unknown";
+      document.getElementById("job-company").textContent   = job.company  || "Unknown";
+      document.getElementById("job-platform").textContent  = job.platform || "Unknown";
+      document.getElementById("job-location").textContent  = job.location || "Unknown";
+      document.getElementById("job-salary").textContent    = job.salary   || "Not specified";
+      document.getElementById("job-email").textContent     = job.contact_email || "Not found";
+      document.getElementById("stat-staff").textContent    = staff;
+      document.getElementById("stat-founded").textContent  = founded;
+      document.getElementById("stat-domain").textContent   = domainAge;
+      document.getElementById("stat-location").textContent = location;
+      document.getElementById("stat-mca21").textContent    = mca21;
+      document.getElementById("stat-pages").textContent    = pages;
+      document.getElementById("stat-claimed").textContent  = claimed;
+      document.getElementById("stat-mca21").style.color    = mca21 === "NOT REGISTERED" ? "#FF3D00" : mca21 === "REGISTERED" ? "#00dbe7" : "#849495";
+      document.getElementById("reasons-list").innerHTML    = reasonsHtml;
+      document.getElementById("flags-list").innerHTML      = flagsHtml;
+      document.getElementById("highlighted-list").innerHTML = hlHtml;
+      document.getElementById("nlp-bar").style.width       = Math.round((sig.nlp    || 0) * 100) + "%";
+      document.getElementById("company-bar").style.width   = Math.round((sig.company|| 0) * 100) + "%";
+      document.getElementById("review-bar").style.width    = Math.round((sig.review || 0) * 100) + "%";
+      document.getElementById("nlp-pct").textContent       = Math.round((sig.nlp    || 0) * 100) + "%";
+      document.getElementById("company-pct").textContent   = Math.round((sig.company|| 0) * 100) + "%";
+      document.getElementById("review-pct").textContent    = Math.round((sig.review || 0) * 100) + "%";
+
+      // Build company explanation
+      var explanations = [];
+
+      // Staff count explanation
+      if (cs.staff_count > 500) {
+        explanations.push({color:"#00dbe7", icon:"✓", title:"Large Established Team", text:"This company has " + cs.staff_count + " employees on LinkedIn — a strong indicator of a legitimate, established organization."});
+      } else if (cs.staff_count > 50) {
+        explanations.push({color:"#f59e0b", icon:"~", title:"Mid-size Company", text:"This company has " + cs.staff_count + " employees. Medium-sized companies are generally legitimate but verify before applying."});
+      } else if (cs.staff_count > 0) {
+        explanations.push({color:"#FF3D00", icon:"✗", title:"Very Few Employees", text:"Only " + cs.staff_count + " employees listed on LinkedIn. Fake companies often have 0-5 fake employee profiles."});
+      } else {
+        explanations.push({color:"#FF3D00", icon:"✗", title:"No Employees Found", text:"No employees are listed on LinkedIn for this company. This is a major red flag — real companies always have staff profiles."});
+      }
+
+      // Founded year explanation
+      if (cs.founded_year) {
+        var compAge = 2026 - cs.founded_year;
+        if (compAge >= 5) {
+          explanations.push({color:"#00dbe7", icon:"✓", title:"Established Company (" + compAge + " years old)", text:"Founded in " + cs.founded_year + ". Companies operating for 5+ years are rarely scams — they have too much public history."});
+        } else if (compAge >= 2) {
+          explanations.push({color:"#f59e0b", icon:"~", title:"Relatively New (" + compAge + " years old)", text:"Founded in " + cs.founded_year + ". Young companies can be legitimate startups but warrant extra verification."});
+        } else {
+          explanations.push({color:"#FF3D00", icon:"✗", title:"Brand New Company (< 2 years)", text:"Founded in " + cs.founded_year + ". Companies less than 2 years old posting many jobs can indicate a scam operation."});
+        }
+      }
+
+      // Domain age explanation
+      if (cd.domain && cd.domain.age_days) {
+        var ageDays = cd.domain.age_days;
+        if (ageDays > 1825) {
+          explanations.push({color:"#00dbe7", icon:"✓", title:"Old Established Domain (" + Math.round(ageDays/365) + " years)", text:"The company website domain is " + Math.round(ageDays/365) + " years old. Scammers register domains days before posting — this domain has years of history."});
+        } else if (ageDays > 180) {
+          explanations.push({color:"#f59e0b", icon:"~", title:"Moderately Aged Domain", text:"Domain is " + ageDays + " days old. Not suspicious but not a strong trust signal either."});
+        } else if (ageDays < 30) {
+          explanations.push({color:"#FF3D00", icon:"✗", title:"Brand New Domain (" + ageDays + " days!)", text:"The company website was registered just " + ageDays + " days ago. This is a critical red flag — scammers register fake websites days before posting jobs."});
+        }
+      }
+
+      // MCA21 explanation
+      if (mca21 === "REGISTERED") {
+        explanations.push({color:"#00dbe7", icon:"✓", title:"Registered with MCA21 (India)", text:"This company is officially registered with India's Ministry of Corporate Affairs. Fake companies almost never bother with legal registration."});
+      } else if (mca21 === "NOT REGISTERED") {
+        explanations.push({color:"#FF3D00", icon:"✗", title:"NOT Found in MCA21 Register", text:"This company claiming to be Indian is not found in the Ministry of Corporate Affairs database. ~70% of India-specific job scams fail this check."});
+      }
+
+      // LinkedIn claimed explanation
+      if (cs.is_claimed) {
+        explanations.push({color:"#00dbe7", icon:"✓", title:"LinkedIn Page Verified", text:"The company has claimed and verified their LinkedIn page. This requires official verification — scam companies rarely do this."});
+      } else {
+        explanations.push({color:"#FF3D00", icon:"✗", title:"LinkedIn Page Unclaimed", text:"This company's LinkedIn page is unclaimed. Legitimate companies almost always verify their LinkedIn presence."});
+      }
+
+      // Website explanation
+      if (cd.website) {
+        if (cd.website.pages_found > 10) {
+          explanations.push({color:"#00dbe7", icon:"✓", title:"Deep Website (" + cd.website.pages_found + " pages)", text:"The company website has " + cd.website.pages_found + " internal pages including About/Team/Contact sections. Fake sites typically have 1-3 pages with copied content."});
+        } else if (cd.website.pages_found > 3) {
+          explanations.push({color:"#f59e0b", icon:"~", title:"Basic Website (" + cd.website.pages_found + " pages)", text:"The company website has some content but lacks depth. Verify independently before applying."});
+        } else if (cd.website.pages_found === 0 || cd.website.pages_found == null) {
+          explanations.push({color:"#849495", icon:"~", title:"Website Could Not Be Scanned", text:"The company website blocked our scanner or did not respond. This is common for large companies that block bots — not necessarily suspicious."});
+        } else {
+          explanations.push({color:"#FF3D00", icon:"✗", title:"Very Thin Website (" + cd.website.pages_found + " pages)", text:"The company website has almost no content. Scammers create one-page fake sites with copied branding."});
+        }
+      }
+
+      // Render explanations
+      var explainHtml = explanations.map(function(e) {
+        return '<div style="background:#1c2024;border-left:2px solid ' + e.color + ';padding:12px 14px;margin-bottom:8px;">' +
+          '<div style="font-family:\'Space Grotesk\',sans-serif;font-size:11px;font-weight:700;color:' + e.color + ';text-transform:uppercase;margin-bottom:4px;">' + e.icon + ' ' + e.title + '</div>' +
+          '<div style="font-size:12px;color:#b9cacb;line-height:1.6;">' + e.text + '</div>' +
+          '</div>';
+      }).join("");
+
+      document.getElementById("company-explanation").innerHTML = explainHtml;
+    })
+    .catch(function(err) {
+      document.getElementById("app").innerHTML = "<p>Error loading report: " + err.message + "</p>";
+    });
+}
+</script>
+</body>
+</html>

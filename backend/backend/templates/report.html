@@ -1,0 +1,386 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>ShieldJob — Job Analysis Report</title>
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet"/>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --real:       #1a7a4a;
+      --real-bg:    #e6f4ed;
+      --suspicious: #b45309;
+      --susp-bg:    #fef3e2;
+      --fake:       #c5221f;
+      --fake-bg:    #fce8e6;
+      --gray:       #f5f4f0;
+      --border:     #e8e6e0;
+      --text:       #1a1917;
+      --muted:      #6b6963;
+      --card:       #ffffff;
+    }
+
+    body {
+      font-family: 'DM Sans', sans-serif;
+      background: #f0ede6;
+      color: var(--text);
+      min-height: 100vh;
+      padding: 0;
+    }
+
+    /* ── Header ── */
+    .header {
+      background: var(--text);
+      color: white;
+      padding: 20px 40px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .header-logo { font-family: 'Syne', sans-serif; font-size: 20px; font-weight: 800; }
+    .header-sub  { font-size: 13px; opacity: 0.5; margin-left: auto; }
+
+    /* ── Layout ── */
+    .container { max-width: 900px; margin: 0 auto; padding: 40px 24px; }
+
+    /* ── Verdict hero ── */
+    .verdict-hero {
+      border-radius: 16px;
+      padding: 36px 40px;
+      margin-bottom: 28px;
+      display: flex;
+      align-items: center;
+      gap: 28px;
+      animation: fadeUp 0.4s ease both;
+    }
+    .verdict-icon {
+      font-size: 52px;
+      flex-shrink: 0;
+      width: 80px; height: 80px;
+      border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 36px;
+    }
+    .verdict-title {
+      font-family: 'Syne', sans-serif;
+      font-size: 32px;
+      font-weight: 800;
+      line-height: 1.1;
+    }
+    .verdict-subtitle { font-size: 14px; opacity: 0.7; margin-top: 6px; }
+    .verdict-score {
+      margin-left: auto;
+      text-align: center;
+      flex-shrink: 0;
+    }
+    .score-ring {
+      width: 80px; height: 80px;
+      border-radius: 50%;
+      border: 5px solid currentColor;
+      display: flex; align-items: center; justify-content: center;
+      font-family: 'Syne', sans-serif;
+      font-size: 22px;
+      font-weight: 800;
+    }
+    .score-label { font-size: 11px; margin-top: 6px; opacity: 0.6; text-transform: uppercase; letter-spacing: 0.5px; }
+
+    /* ── Cards ── */
+    .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 20px; }
+    .grid-full { grid-column: 1 / -1; }
+
+    .card {
+      background: var(--card);
+      border-radius: 12px;
+      padding: 24px;
+      border: 1px solid var(--border);
+      animation: fadeUp 0.4s ease both;
+    }
+    .card-title {
+      font-family: 'Syne', sans-serif;
+      font-size: 13px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.8px;
+      color: var(--muted);
+      margin-bottom: 16px;
+    }
+
+    /* ── Signal bars ── */
+    .signal-row { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; }
+    .signal-name { font-size: 13px; width: 80px; flex-shrink: 0; }
+    .signal-track { flex: 1; height: 6px; background: var(--gray); border-radius: 3px; overflow: hidden; }
+    .signal-fill  { height: 100%; border-radius: 3px; transition: width 1s ease; }
+    .signal-pct   { font-size: 12px; color: var(--muted); width: 36px; text-align: right; }
+    .fill-nlp     { background: #378ADD; }
+    .fill-company { background: #1D9E75; }
+    .fill-review  { background: #D85A30; }
+
+    /* ── Company signals ── */
+    .stat-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .stat-item { }
+    .stat-label { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.5px; }
+    .stat-value { font-family: 'Syne', sans-serif; font-size: 18px; font-weight: 700; margin-top: 2px; }
+    .stat-value.good { color: var(--real); }
+    .stat-value.warn { color: var(--suspicious); }
+    .stat-value.bad  { color: var(--fake); }
+
+    /* ── Flags ── */
+    .flag-list { display: flex; flex-direction: column; gap: 8px; }
+    .flag-item {
+      padding: 10px 14px;
+      border-radius: 8px;
+      font-size: 13px;
+      border-left: 3px solid;
+      line-height: 1.5;
+    }
+    .flag-item.red    { background: #fff5f5; border-color: var(--fake);       color: #7f1d1d; }
+    .flag-item.yellow { background: #fffbeb; border-color: var(--suspicious); color: #78350f; }
+    .flag-item.green  { background: #f0fdf4; border-color: var(--real);       color: #14532d; }
+
+    /* ── NLP flags ── */
+    .nlp-flags { display: flex; flex-wrap: wrap; gap: 8px; }
+    .nlp-flag {
+      font-size: 12px;
+      padding: 4px 10px;
+      border-radius: 20px;
+      font-weight: 500;
+    }
+    .nlp-flag.hit  { background: #fce8e6; color: #c5221f; }
+    .nlp-flag.miss { background: var(--gray); color: var(--muted); }
+
+    /* ── Highlighted phrases ── */
+    .phrase-list { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+    .phrase {
+      background: #fef3e2;
+      color: #92400e;
+      font-size: 12px;
+      padding: 4px 10px;
+      border-radius: 6px;
+      font-family: monospace;
+      border: 1px solid #fcd34d;
+    }
+
+    /* ── Job meta ── */
+    .meta-list { display: flex; flex-direction: column; gap: 8px; }
+    .meta-row  { display: flex; gap: 12px; font-size: 13px; }
+    .meta-key  { color: var(--muted); width: 100px; flex-shrink: 0; }
+    .meta-val  { font-weight: 500; word-break: break-word; }
+
+    /* ── Loading / error ── */
+    .loading { text-align: center; padding: 80px; color: var(--muted); font-size: 15px; }
+
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(12px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    /* Staggered animation */
+    .card:nth-child(1) { animation-delay: 0.05s; }
+    .card:nth-child(2) { animation-delay: 0.10s; }
+    .card:nth-child(3) { animation-delay: 0.15s; }
+    .card:nth-child(4) { animation-delay: 0.20s; }
+    .card:nth-child(5) { animation-delay: 0.25s; }
+  </style>
+</head>
+<body>
+
+<div class="header">
+  <span class="header-logo">🛡️ ShieldJob</span>
+  <span class="header-sub">Intelligence Report</span>
+</div>
+
+<div class="container">
+  <div id="app"><div class="loading">Fetching analysis...</div></div>
+</div>
+
+<script>
+const VERDICT_CONFIG = {
+  real:       { icon: "✓", label: "Likely Real",  bg: "#e6f4ed", color: "#1a7a4a", ringColor: "#1a7a4a" },
+  suspicious: { icon: "⚠", label: "Suspicious",   bg: "#fef3e2", color: "#b45309", ringColor: "#f59e0b" },
+  fake:       { icon: "✕", label: "Likely Fake",  bg: "#fce8e6", color: "#c5221f", ringColor: "#ef4444" },
+};
+
+const FLAG_LABELS = {
+  fee_demand:        "Fee Demand",
+  document_demand:   "Document Demand",
+  urgency:           "Urgency Signals",
+  unrealistic_offer: "Unrealistic Offer",
+  free_contact:      "Suspicious Contact",
+  vague_description: "Vague Description",
+};
+
+function pct(val) { return Math.round((val || 0) * 100); }
+
+function statClass(val, goodBelow, warnBelow) {
+  if (val === null || val === undefined) return '';
+  if (val <= goodBelow) return 'good';
+  if (val <= warnBelow) return 'warn';
+  return 'bad';
+}
+
+function render(entry) {
+  const j = entry.job;
+  const a = entry.analysis;
+  const v = VERDICT_CONFIG[a.verdict] || VERDICT_CONFIG.suspicious;
+  const cs = j.company_signals || {};
+  const cd = a.company_details || {};
+  const score = pct(a.score);
+
+  document.getElementById("app").innerHTML = `
+
+    <!-- Verdict Hero -->
+    <div class="verdict-hero" style="background:${v.bg}; color:${v.color};">
+      <div class="verdict-icon" style="background:${v.color}22;">${v.icon}</div>
+      <div>
+        <div class="verdict-title">${v.label}</div>
+        <div class="verdict-subtitle">${j.title} · ${j.company}</div>
+        <div class="verdict-subtitle" style="margin-top:8px;">${a.top_reason}</div>
+      </div>
+      <div class="verdict-score" style="color:${v.ringColor}">
+        <div class="score-ring">${score}%</div>
+        <div class="score-label">Risk Score</div>
+      </div>
+    </div>
+
+    <div class="grid">
+
+      <!-- Signal breakdown -->
+      <div class="card">
+        <div class="card-title">Signal breakdown</div>
+        <div class="signal-row">
+          <span class="signal-name">NLP text</span>
+          <div class="signal-track"><div class="signal-fill fill-nlp" style="width:${pct(a.signals?.nlp)}%"></div></div>
+          <span class="signal-pct">${pct(a.signals?.nlp)}%</span>
+        </div>
+        <div class="signal-row">
+          <span class="signal-name">Company</span>
+          <div class="signal-track"><div class="signal-fill fill-company" style="width:${pct(a.signals?.company)}%"></div></div>
+          <span class="signal-pct">${pct(a.signals?.company)}%</span>
+        </div>
+        <div class="signal-row">
+          <span class="signal-name">Reviews</span>
+          <div class="signal-track"><div class="signal-fill fill-review" style="width:${pct(a.signals?.review)}%"></div></div>
+          <span class="signal-pct">${pct(a.signals?.review)}%</span>
+        </div>
+      </div>
+
+      <!-- Company stats -->
+      <div class="card">
+        <div class="card-title">Company intelligence</div>
+        <div class="stat-grid">
+          <div class="stat-item">
+            <div class="stat-label">Staff count</div>
+            <div class="stat-value ${cs.staff_count > 50 ? 'good' : cs.staff_count > 10 ? 'warn' : 'bad'}">
+              ${cs.staff_count ? cs.staff_count.toLocaleString() : '—'}
+            </div>
+          </div>
+          <div class="stat-item">
+            <div class="stat-label">Founded</div>
+            <div class="stat-value ${cs.founded_year && (2026 - cs.founded_year) > 2 ? 'good' : 'warn'}">
+              ${cs.founded_year || '—'}
+            </div>
+          </div>
+          <div class="stat-item">
+            <div class="stat-label">Domain age</div>
+            <div class="stat-value ${
+              cd.domain?.age_days > 365 ? 'good' :
+              cd.domain?.age_days > 90  ? 'warn' : 'bad'}">
+              ${cd.domain?.age_days ? Math.round(cd.domain.age_days / 365 * 10) / 10 + ' yrs' : '—'}
+            </div>
+          </div>
+          <div class="stat-item">
+            <div class="stat-label">HQ</div>
+            <div class="stat-value" style="font-size:14px;">
+              ${cs.hq_city || '—'}${cs.hq_country ? ', ' + cs.hq_country : ''}
+            </div>
+          </div>
+          <div class="stat-item">
+            <div class="stat-label">Page claimed</div>
+            <div class="stat-value ${cs.is_claimed ? 'good' : 'bad'}">
+              ${cs.is_claimed ? 'Yes ✓' : 'No ✗'}
+            </div>
+          </div>
+          <div class="stat-item">
+            <div class="stat-label">Website pages</div>
+            <div class="stat-value ${
+              cd.website?.pages_found > 10 ? 'good' :
+              cd.website?.pages_found > 4  ? 'warn' : 'bad'}">
+              ${cd.website?.pages_found ?? '—'}
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Reasons / flags -->
+      <div class="card ${a.reasons?.length ? '' : 'grid-full'}">
+        <div class="card-title">Why flagged</div>
+        <div class="flag-list">
+          ${a.reasons?.length
+            ? a.reasons.map(r => `<div class="flag-item ${a.verdict === 'fake' ? 'red' : a.verdict === 'suspicious' ? 'yellow' : 'green'}">${r}</div>`).join("")
+            : '<div class="flag-item green">No suspicious signals detected — this looks like a legitimate job posting.</div>'
+          }
+        </div>
+      </div>
+
+      <!-- NLP categories -->
+      <div class="card">
+        <div class="card-title">NLP categories</div>
+        <div class="nlp-flags">
+          ${Object.entries(FLAG_LABELS).map(([key, label]) =>
+            `<span class="nlp-flag ${(a.flags?.[key] || 0) > 0 ? 'hit' : 'miss'}">${label} ${(a.flags?.[key] || 0) > 0 ? '✗' : '✓'}</span>`
+          ).join("")}
+        </div>
+        ${a.highlighted?.length ? `
+          <div style="margin-top:14px;">
+            <div style="font-size:11px;color:#6b6963;text-transform:uppercase;letter-spacing:0.5px;margin-bottom:6px;">Flagged phrases</div>
+            <div class="phrase-list">
+              ${a.highlighted.map(p => `<span class="phrase">${p}</span>`).join("")}
+            </div>
+          </div>` : ''
+        }
+      </div>
+
+      <!-- Job details -->
+      <div class="card grid-full">
+        <div class="card-title">Job details</div>
+        <div class="meta-list">
+          <div class="meta-row"><span class="meta-key">Title</span><span class="meta-val">${j.title || '—'}</span></div>
+          <div class="meta-row"><span class="meta-key">Company</span><span class="meta-val">${j.company || '—'}</span></div>
+          <div class="meta-row"><span class="meta-key">Location</span><span class="meta-val">${j.location || '—'}</span></div>
+          <div class="meta-row"><span class="meta-key">Platform</span><span class="meta-val">${j.platform || '—'}</span></div>
+          <div class="meta-row"><span class="meta-key">Email</span><span class="meta-val">${j.contact_email || 'Not found'}</span></div>
+          <div class="meta-row"><span class="meta-key">Salary</span><span class="meta-val">${j.salary || 'Not specified'}</span></div>
+          <div class="meta-row"><span class="meta-key">Experience</span><span class="meta-val">${j.experience || '—'}</span></div>
+          <div class="meta-row"><span class="meta-key">URL</span><span class="meta-val"><a href="${j.url}" target="_blank" style="color:#1a7a4a;">${j.url?.slice(0,60)}...</a></span></div>
+        </div>
+      </div>
+
+    </div>
+  `;
+}
+
+// Load data
+const params = new URLSearchParams(window.location.search);
+const jobId  = params.get("job_id");
+
+if (!jobId) {
+  document.getElementById("app").innerHTML = '<div class="loading">No job ID specified.</div>';
+} else {
+  fetch(`/report/data?job_id=${jobId}`)
+    .then(r => r.json())
+    .then(data => {
+      if (data.error) {
+        document.getElementById("app").innerHTML = `<div class="loading">Job not found. Please open a LinkedIn job page first.</div>`;
+      } else {
+        render(data);
+      }
+    })
+    .catch(() => {
+      document.getElementById("app").innerHTML = '<div class="loading">Could not connect to backend.</div>';
+    });
+}
+</script>
+</body>
+</html>
