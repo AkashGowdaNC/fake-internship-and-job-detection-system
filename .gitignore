@@ -1,0 +1,17 @@
+__pycache__/
+*.pyc
+*.pyo
+.env
+venv/
+*.egg-info/
+
+# Models (too large for git)
+backend/models/bert_finetuned/
+backend/models/data/
+
+# OS
+.DS_Store
+Thumbs.db
+6. First commit
+bashgit add .
+git commit -m "init: project structure"
