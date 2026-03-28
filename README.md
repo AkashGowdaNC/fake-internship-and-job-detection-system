@@ -34,30 +34,70 @@ This folder contains the Python backend API and analysis pipeline.
 *   `memory/`: Storage or caching mechanisms.
 *   `test_*.py`: Various test scripts for validating different backend components (e.g., NLP, MCA21).
 
-## Installation and Setup
+## Step-by-Step Installation and Setup Guide
 
-### Extension Setup
+Follow these detailed steps carefully to set up the ShieldJob system on your local machine.
 
-1.  Open Chrome or any Chromium-based browser.
-2.  Navigate to `chrome://extensions/`.
-3.  Enable "Developer mode" in the top right corner.
-4.  Click on "Load unpacked" and select the `extension` folder from this repository.
+### Phase 1: Clone the Repository
+1. Open your terminal or command prompt.
+2. Clone the repository to your local machine using git:
+   ```bash
+   git clone https://github.com/AkashGowdaNC/fake-internship-and-job-detection-system.git
+   ```
+3. Navigate into the cloned project directory:
+   ```bash
+   cd fake-internship-and-job-detection-system
+   ```
 
-### Backend Setup
+### Phase 2: Backend Setup
+The backend is a Python API that powers the analysis pipeline.
 
-1.  Navigate to the `backend` directory.
-2.  Create a virtual environment:
-    ```bash
-    python -m venv venv
-    ```
-3.  Activate the virtual environment.
-4.  Install the necessary dependencies (ensure you have a `requirements.txt` or install manually based on `app.py`).
-5.  Run the application:
-    ```bash
-    python app.py
-    ```
+1. Navigate to the `backend` directory from the root project folder:
+   ```bash
+   cd backend
+   ```
+2. Create an isolated Python virtual environment to manage dependencies:
+   * **Windows:**
+     ```bash
+     python -m venv venv
+     ```
+   * **macOS/Linux:**
+     ```bash
+     python3 -m venv venv
+     ```
+3. Activate the newly created virtual environment:
+   * **Windows:**
+     ```bash
+     venv\Scripts\activate
+     ```
+   * **macOS/Linux:**
+     ```bash
+     source venv/bin/activate
+     ```
+4. Install all the required Python packages from the `requirements.txt` file (if provided) or manually as needed:
+   ```bash
+   pip install -r requirements.txt
+   ```
+5. Ensure your environment variables or any necessary API keys (like gemini API keys if any) are set up in a `.env` file within the `backend` folder.
+6. Start the backend server:
+   ```bash
+   python app.py
+   ```
+   *The server should now be running locally, typically on port 5000 (e.g., `http://localhost:5000`). Keep this terminal open and running!*
 
-## Usage
+### Phase 3: Browser Extension Setup
+The extension acts as the user interface, injecting into job portals.
+
+1. Open a Chromium-based browser (Google Chrome, Microsoft Edge, Brave, etc.).
+2. Type `chrome://extensions/` into the URL address bar and press **Enter**.
+3. Look at the top right corner of the Extensions page and toggle **Developer mode** to **ON**.
+4. In the new options that appear at the top-left, click on the **"Load unpacked"** button.
+5. In the file dialog that opens, navigate to your cloned repository folder (`fake-internship-and-job-detection-system`) and select the `extension` folder inside it. 
+6. Click **Select Folder**. The ShieldJob extension should now appear in your list of active extensions.
+7. Click the "puzzle piece" icon in your browser toolbar and "pin" ShieldJob to make it visible.
+
+## Usage Guide (Step-by-Step)
+
 
 1.  Ensure the backend server is running (typically on `http://localhost:5000`).
 2.  Install and enable the ShieldJob browser extension.
